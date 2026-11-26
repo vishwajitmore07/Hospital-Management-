@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}HealthVision - Patient Management System{% endblock %}</title>
+
+  <!-- Google Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+  <style>
+    :root {
+      --hv-primary: #0d9488;
+      --hv-primary-dark: #0f766e;
+      --hv-sidebar-bg: #0f172a;
+      --hv-sidebar-hover: #1e293b;
+      --hv-bg-light: #f8fafc;
+      --hv-text-main: #1e293b;
+      --hv-text-muted: #64748b;
+      --hv-card-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--hv-bg-light);
+      color: var(--hv-text-main);
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Navbar Header */
+    .hv-navbar {
+      background-color: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      height: 70px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1030;
+      padding: 0 1.5rem;
+    }
+
+    .hv-brand {
+      font-weight: 800;
+      font-size: 1.35rem;
+      color: #0f172a;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hv-brand-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+    }
+
+    /* Layout Structure */
+    .hv-layout {
+      display: flex;
+      padding-top: 70px;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Navigation */
+    .hv-sidebar {
+      width: 260px;
+      background-color: var(--hv-sidebar-bg);
+      color: #94a3b8;
+      position: fixed;
+      top: 70px;
+      bottom: 0;
+      left: 0;
+      z-index: 1020;
+      overflow-y: auto;
+      padding: 1.25rem 0.75rem;
+      transition: all 0.3s ease;
+    }
+
+    .hv-sidebar-heading {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      font-weight: 700;
+      padding: 0.75rem 1rem 0.25rem;
+    }
+
+    .hv-nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0.75rem 1rem;
+      color: #cbd5e1;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+
+    .hv-nav-link:hover, .hv-nav-link.active {
+      background-color: var(--hv-sidebar-hover);
+      color: #ffffff;
+    }
+
+    .hv-nav-link.active {
+      background: linear-gradient(135deg, rgba(13, 148, 136, 0.2) 0%, rgba(15, 118, 110, 0.3) 100%);
+      color: #2dd4bf;
+      font-weight: 600;
+      border-left: 3px solid #2dd4bf;
+    }
+
+    .hv-nav-icon {
+      width: 20px;
+      text-align: center;
+      font-size: 1.05rem;
+    }
+
+    /* Main Workspace */
+    .hv-main-content {
+      margin-left: 260px;
+      flex: 1;
+      padding: 2rem;
+      width: calc(100% - 260px);
+    }
+
+    /* Metric Stat Cards */
+    .hv-stat-card {
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #f1f5f9;
+      box-shadow: var(--hv-card-shadow);
+      padding: 1.5rem;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hv-stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+
+    .hv-stat-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+    }
+
+    /* Data Tables */
+    .hv-table-card {
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: var(--hv-card-shadow);
+      overflow: hidden;
+    }
+
+    .hv-table {
+      margin-bottom: 0;
+    }
+
+    .hv-table th {
+      background-color: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 1rem 1.25rem;
+    }
+
+    .hv-table td {
+      padding: 1rem 1.25rem;
+      vertical-align: middle;
+      color: #334155;
+      font-size: 0.95rem;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .badge-status {
+      padding: 0.4em 0.75em;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-hv-primary {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      color: #ffffff;
+      border: none;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 0.6rem 1.2rem;
+      transition: all 0.2s;
+    }
+
+    .btn-hv-primary:hover {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+    }
+
+    @media (max-width: 992px) {
+      .hv-sidebar { transform: translateX(-100%); }
+      .hv-main-content { margin-left: 0; width: 100%; padding: 1.25rem; }
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-family: system-ui, -apple-system, sans-serif !important;
+      }
+      .hv-navbar,
+      .hv-sidebar,
+      .d-print-none,
+      .btn,
+      button,
+      .btn-group,
+      .form-control,
+      .form-select,
+      #alertContainer,
+      .modal,
+      .modal-backdrop {
+        display: none !important;
+      }
+      .hv-layout {
+        padding-top: 0 !important;
+      }
+      .hv-main-content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+      }
+      .hv-section {
+        display: block !important;
+      }
+      .table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+      }
+      .table th, .table td {
+        border: 1px solid #cbd5e1 !important;
+        padding: 8px 12px !important;
+      }
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="hv-navbar d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-3">
+      <a href="{{ url_for('root_route') }}" class="hv-brand">
+        <div class="hv-brand-icon">
+          <i class="fa-solid fa-heart-pulse"></i>
+        </div>
+        <span>HealthVision</span>
+      </a>
+      <span class="badge bg-light text-secondary border ms-2 rounded-pill px-3 py-2 fw-semibold">
+        <i class="fa-solid fa-hospital-user text-teal me-1"></i> Medical Workspace
+      </span>
+    </div>
+
+    <div class="d-flex align-items-center gap-4">
+      <!-- User Profile Dropdown -->
+      <div class="d-flex align-items-center gap-3">
+        <div class="text-end d-none d-md-block">
+          <div class="fw-bold text-dark" style="font-size: 0.95rem;">{{ user_name or session.get('full_name') }}</div>
+          <div class="text-muted" style="font-size: 0.78rem;">
+            <span class="badge bg-teal-subtle text-teal fw-bold">{{ role or session.get('role') }}</span>
+          </div>
+        </div>
+        <div class="rounded-circle bg-teal text-white fw-bold d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background-color: #0d9488;">
+          {{ (user_name or session.get('full_name', 'H'))[0] | upper }}
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm rounded-3 px-3 ms-2" title="Sign Out">
+          <i class="fa-solid fa-arrow-right-from-bracket me-1"></i> Logout
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout Container -->
+  <div class="hv-layout">
+    <!-- Left Navigation Sidebar -->
+    <aside class="hv-sidebar">
+      {% block sidebar_menu %}{% endblock %}
+    </aside>
+
+    <!-- Main Workspace Content -->
+    <main class="hv-main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Global Modals & Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Tab/Section Switcher Helper with Hash and LocalStorage persistence
+    function showSection(sectionId, element) {
+      document.querySelectorAll('.hv-section').forEach(el => el.classList.add('d-none'));
+      const target = document.getElementById(sectionId);
+      if (target) target.classList.remove('d-none');
+
+      if (element) {
+        document.querySelectorAll('.hv-nav-link').forEach(link => link.classList.remove('active'));
+        element.classList.add('active');
+      }
+
+      if (sectionId) {
+        try {
+          location.hash = sectionId;
+          localStorage.setItem('activeHealthVisionSection', sectionId);
+        } catch (e) {}
+      }
+    }
+
+    // Auto-restore section on page refresh
+    document.addEventListener("DOMContentLoaded", function() {
+      let hash = location.hash ? location.hash.replace('#', '') : null;
+      let saved = localStorage.getItem('activeHealthVisionSection');
+      let targetSection = (hash && document.getElementById(hash)) ? hash : (saved && document.getElementById(saved)) ? saved : null;
+      
+      if (targetSection) {
+        let linkEl = document.querySelector(`.hv-nav-link[onclick*="${targetSection}"]`);
+        showSection(targetSection, linkEl);
+      }
+
+      // Cleanup Bootstrap modal backdrop glitches on hide
+      document.addEventListener('hidden.bs.modal', function () {
+        document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+        document.body.classList.remove('modal-open');
+        document.body.style.overflow = '';
+      });
+    });
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

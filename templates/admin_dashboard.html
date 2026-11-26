@@ -1,0 +1,1302 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - HealthVision{% endblock %}
+
+{% block sidebar_menu %}
+<div class="hv-sidebar-heading">Main Navigation</div>
+<a class="hv-nav-link active" onclick="showSection('sec-overview', this)">
+  <i class="fa-solid fa-chart-pie hv-nav-icon"></i> Overview
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-patients', this)">
+  <i class="fa-solid fa-hospital-user hv-nav-icon"></i> Patients & Case Files
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-doctors', this)">
+  <i class="fa-solid fa-user-doctor hv-nav-icon"></i> Doctors Roster
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-nurses', this)">
+  <i class="fa-solid fa-user-nurse hv-nav-icon"></i> Nurses & Staff
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-departments', this)">
+  <i class="fa-solid fa-building-user hv-nav-icon"></i> Departments
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-appointments', this)">
+  <i class="fa-regular fa-calendar-check hv-nav-icon"></i> Appointments Queue
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-consultations', this)">
+  <i class="fa-solid fa-stethoscope hv-nav-icon"></i> Consultations History
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-followups', this)">
+  <i class="fa-solid fa-calendar-day hv-nav-icon"></i> Follow-Up Registry
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-reports', this)">
+  <i class="fa-solid fa-chart-line hv-nav-icon"></i> Hospital Reports & Analytics
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-notifications', this)">
+  <i class="fa-regular fa-bell hv-nav-icon"></i> Broadcast Alerts
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-settings', this)">
+  <i class="fa-solid fa-sliders hv-nav-icon"></i> Hospital Settings
+</a>
+{% endblock %}
+
+{% block content %}
+<div id="alertContainer"></div>
+
+<!-- SECTION 1: OVERVIEW -->
+<div id="sec-overview" class="hv-section">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">HealthVision Operations Control</h2>
+      <p class="text-muted mb-0">Hospital Overview and Key Operational Metrics</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addPatientModal">
+        <i class="fa-solid fa-plus me-1"></i> Register Patient
+      </button>
+      <button class="btn btn-outline-dark rounded-3 font-semibold" data-bs-toggle="modal" data-bs-target="#addDoctorModal">
+        <i class="fa-solid fa-user-plus me-1"></i> Add Doctor
+      </button>
+    </div>
+  </div>
+
+  <!-- Metric Stat Cards Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4 col-lg-2">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">PATIENTS</span>
+          <div class="hv-stat-icon" style="background-color: #ccfbf1; color: #0f766e;"><i class="fa-solid fa-hospital-user"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ stats.total_patients }}</h3>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">DOCTORS</span>
+          <div class="hv-stat-icon" style="background-color: #e0f2fe; color: #0369a1;"><i class="fa-solid fa-user-doctor"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ stats.total_doctors }}</h3>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">NURSES</span>
+          <div class="hv-stat-icon" style="background-color: #f3e8ff; color: #6b21a8;"><i class="fa-solid fa-user-nurse"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ stats.total_nurses }}</h3>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">APPOINTMENTS</span>
+          <div class="hv-stat-icon" style="background-color: #fef3c7; color: #92400e;"><i class="fa-regular fa-calendar-check"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ stats.total_appointments }}</h3>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">PENDING QUEUE</span>
+          <div class="hv-stat-icon" style="background-color: #ffe4e6; color: #9f1239;"><i class="fa-solid fa-clock-rotate-left"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ stats.pending_consultations }}</h3>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">DEPARTMENTS</span>
+          <div class="hv-stat-icon" style="background-color: #dcfce7; color: #15803d;"><i class="fa-solid fa-building"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ stats.total_departments }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Appointments & Active Staff Grid -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="hv-table-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold m-0"><i class="fa-solid fa-list-check text-teal me-2" style="color:#0d9488;"></i>Recent Appointments Queue</h5>
+          <button class="btn btn-sm btn-outline-teal" onclick="showSection('sec-appointments', document.querySelector('.hv-nav-link[onclick*=\'sec-appointments\']'))">View Queue</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table hv-table">
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Patient</th>
+                <th>Assigned Doctor</th>
+                <th>Status</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for appt in appointments[:6] %}
+              <tr>
+                <td class="fw-bold text-dark">{{ appt.token }}</td>
+                <td>{{ appt.p_name or appt.patient_name }}</td>
+                <td>{{ appt.d_name or appt.assigned_doctor_name or 'Unassigned' }}</td>
+                <td>
+                  {% if appt.status == 'Completed' %}
+                    <span class="badge bg-success text-white px-2 py-1 fw-bold">Completed</span>
+                  {% elif appt.status == 'Assigned' %}
+                    <span class="badge bg-primary text-white px-2 py-1 fw-bold">Assigned</span>
+                  {% elif appt.status == 'In Progress' %}
+                    <span class="badge bg-info text-dark px-2 py-1 fw-bold">In Progress</span>
+                  {% else %}
+                    <span class="badge bg-warning text-dark px-2 py-1 fw-bold">{{ appt.status }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted small">{{ appt.created_at }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No recent appointments recorded</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Doctors Card -->
+    <div class="col-lg-3">
+      <div class="hv-table-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold m-0"><i class="fa-solid fa-user-doctor text-primary me-2"></i>Active Doctors</h5>
+          <span class="badge bg-primary-subtle text-primary fw-bold" style="background:#e0f2fe; color:#0369a1;">{{ stats.total_doctors }}</span>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for doc in doctors if doc.is_deleted == 0 %}
+          <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+            <div>
+              <div class="fw-semibold text-dark">{{ doc.full_name }}</div>
+              <div class="text-muted small">{{ doc.specialization }} • Shift: {{ doc.working_shift or 'Morning' }}</div>
+            </div>
+            <span class="badge bg-success rounded-pill px-2 py-1 small">{{ doc.availability }}</span>
+          </div>
+          {% else %}
+          <div class="text-muted small py-2">No active doctor profiles</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Nurses Card -->
+    <div class="col-lg-3">
+      <div class="hv-table-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold m-0"><i class="fa-solid fa-user-nurse me-2" style="color:#7c3aed;"></i>Active Nurses</h5>
+          <span class="badge fw-bold" style="background:#f3e8ff; color:#6b21a8;">{{ stats.total_nurses }}</span>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for n in nurses if n.is_deleted == 0 %}
+          <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+            <div>
+              <div class="fw-semibold text-dark">{{ n.full_name }}</div>
+              <div class="text-muted small">{{ n.department_name or 'Triage' }} • Shift: {{ n.shift }}</div>
+            </div>
+            <span class="badge bg-info text-dark rounded-pill px-2 py-1 small">{{ n.availability }}</span>
+          </div>
+          {% else %}
+          <div class="text-muted small py-2">No active nurse profiles</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 2: PATIENT MANAGEMENT & CASE FILES -->
+<div id="sec-patients" class="hv-section d-none">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Patient Admissions Registry</h2>
+      <p class="text-muted mb-0">Access registered case files, medical summaries, and printable case papers</p>
+    </div>
+    <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addPatientModal">
+      <i class="fa-solid fa-plus me-1"></i> Register New Patient
+    </button>
+  </div>
+
+  <div class="hv-table-card p-3 mb-4">
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+          <input type="text" id="patientSearchInput" class="form-control border-start-0" placeholder="Search patient name, phone, email, or blood group..." onkeyup="filterPatientTable()">
+        </div>
+      </div>
+      <div class="col-md-6 text-end align-self-center">
+        <span class="text-muted small fw-semibold">Total Registered Admissions: <strong>{{ patients|length }}</strong></span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table hv-table" id="patientTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Contact / Email</th>
+            <th>Age / Gender</th>
+            <th>Blood Group</th>
+            <th>Allergies & History</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in patients %}
+          <tr>
+            <td class="fw-bold">#{{ p.id }}</td>
+            <td class="fw-semibold text-dark">{{ p.full_name }}</td>
+            <td>
+              <div>{{ p.phone }}</div>
+              <div class="text-muted small">{{ p.email or 'N/A' }}</div>
+            </td>
+            <td>{{ p.age or '-' }} yrs / {{ p.gender or '-' }}</td>
+            <td><span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ p.blood_group or 'N/A' }}</span></td>
+            <td class="small text-muted">{{ p.allergies or p.medical_history or p.reason_for_visit or 'None reported' }}</td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-teal" style="color:#0d9488; border-color:#0d9488;" onclick="printPatientCasePaper({{ p.id }})">
+                  <i class="fa-solid fa-print me-1"></i> Case Paper
+                </button>
+                <button class="btn btn-outline-danger" onclick="deletePatient({{ p.id }})">
+                  <i class="fa-solid fa-trash me-1"></i> Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No registered patients found in system</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 3: DOCTOR ROSTER -->
+<div id="sec-doctors" class="hv-section d-none">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Doctor Roster & Credentials</h2>
+      <p class="text-muted mb-0">Physicians, Specializations, and Active Shifts</p>
+    </div>
+    <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addDoctorModal">
+      <i class="fa-solid fa-user-plus me-1"></i> Register Doctor
+    </button>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>Doctor Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Specialization</th>
+            <th>Department</th>
+            <th>Shift</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for doc in doctors %}
+          <tr class="{% if doc.is_deleted %}table-light opacity-50{% endif %}">
+            <td class="fw-bold text-dark">{{ doc.full_name }}</td>
+            <td>{{ doc.email }}</td>
+            <td>{{ doc.phone }}</td>
+            <td><span class="badge bg-primary-subtle text-primary">{{ doc.specialization }}</span></td>
+            <td>{{ doc.department_name or 'General Medicine' }}</td>
+            <td><span class="badge bg-light text-dark border">{{ doc.working_shift or 'Morning' }}</span></td>
+            <td>
+              {% if doc.is_deleted %}
+                <span class="badge bg-secondary">Deactivated</span>
+              {% else %}
+                <span class="badge bg-success">{{ doc.availability }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if not doc.is_deleted %}
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteDoctor({{ doc.id }})">Deactivate</button>
+              {% else %}
+              <button class="btn btn-sm btn-outline-success" onclick="activateDoctor({{ doc.id }})">Activate</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No doctor records</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 4: NURSE ROSTER -->
+<div id="sec-nurses" class="hv-section d-none">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Nurse & Clinical Staff Roster</h2>
+      <p class="text-muted mb-0">Nursing Duty Shifts & Station Assignments</p>
+    </div>
+    <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addNurseModal">
+      <i class="fa-solid fa-user-nurse me-1"></i> Register Nurse
+    </button>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>Nurse Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Department</th>
+            <th>Shift</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for n in nurses %}
+          <tr class="{% if n.is_deleted %}table-light opacity-50{% endif %}">
+            <td class="fw-bold text-dark">{{ n.full_name }}</td>
+            <td>{{ n.email }}</td>
+            <td>{{ n.phone }}</td>
+            <td>{{ n.department_name or 'Outpatient Triage' }}</td>
+            <td><span class="badge bg-light text-dark border">{{ n.shift }}</span></td>
+            <td>
+              {% if n.is_deleted %}
+                <span class="badge bg-secondary">Deactivated</span>
+              {% else %}
+                <span class="badge bg-info text-dark">{{ n.availability }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if not n.is_deleted %}
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteNurse({{ n.id }})">Deactivate</button>
+              {% else %}
+              <button class="btn btn-sm btn-outline-success" onclick="activateNurse({{ n.id }})">Activate</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No nurse records</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 5: DEPARTMENTS -->
+<div id="sec-departments" class="hv-section d-none">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Hospital Departments</h2>
+      <p class="text-muted mb-0">Clinical Wings & Room Allocations</p>
+    </div>
+    <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addDeptModal">
+      <i class="fa-solid fa-plus me-1"></i> Add Department
+    </button>
+  </div>
+
+  <div class="row g-4">
+    {% for dept in departments %}
+    <div class="col-md-4">
+      <div class="hv-stat-card border">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="fw-bold mb-0 text-dark">{{ dept.name }}</h5>
+          <span class="badge bg-secondary">{{ dept.room_number or 'Unspecified' }}</span>
+        </div>
+        <p class="text-muted small mb-3">Created: {{ dept.created_at }}</p>
+        <button class="btn btn-sm btn-outline-danger w-100" onclick="deleteDepartment({{ dept.id }})">Delete Department</button>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12"><div class="alert alert-info">No hospital departments created yet. Click "Add Department" above.</div></div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- SECTION 6: APPOINTMENTS QUEUE -->
+<div id="sec-appointments" class="hv-section d-none">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Appointments Queue</h2>
+      <p class="text-muted mb-0">Visit Tokens (`HV-xxxx`), Triage & Doctor Assignments</p>
+    </div>
+    <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addAppointmentModal">
+      <i class="fa-solid fa-plus me-1"></i> Book Appointment
+    </button>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Patient Name</th>
+            <th>Assigned Doctor</th>
+            <th>Chief Complaint</th>
+            <th>Status</th>
+            <th>Vitals (BP / Temp / SpO2)</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in appointments %}
+          <tr>
+            <td class="fw-bold text-dark">{{ appt.token }}</td>
+            <td>{{ appt.p_name or appt.patient_name }}</td>
+            <td>{{ appt.d_name or appt.assigned_doctor_name or 'Unassigned' }}</td>
+            <td>{{ appt.complaint }}</td>
+            <td>
+              {% if appt.status == 'Completed' %}
+                <span class="badge bg-success text-white px-2 py-1 fw-bold">Completed</span>
+              {% elif appt.status == 'Assigned' %}
+                <span class="badge bg-primary text-white px-2 py-1 fw-bold">Assigned</span>
+              {% elif appt.status == 'In Progress' %}
+                <span class="badge bg-info text-dark px-2 py-1 fw-bold">In Progress</span>
+              {% else %}
+                <span class="badge bg-warning text-dark px-2 py-1 fw-bold">{{ appt.status }}</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">
+              {% if appt.bp %}BP: {{ appt.bp }} | Temp: {{ appt.temperature }} | SpO2: {{ appt.spo2 }}{% else %}No vitals triaged{% endif %}
+            </td>
+            <td class="small text-dark fw-semibold"><i class="fa-regular fa-clock me-1"></i>{{ appt.appointment_time|replace('T', ' ') if appt.appointment_time else appt.created_at }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No appointment records found</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 7: CONSULTATIONS -->
+<div id="sec-consultations" class="hv-section d-none">
+  <div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1">Medical Consultations History</h2>
+    <p class="text-muted mb-0">Doctor Diagnoses, Clinical Notes & Prescriptions</p>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Patient Name</th>
+            <th>Attending Doctor</th>
+            <th>Diagnosis</th>
+            <th>Medications Prescribed</th>
+            <th>Follow-Up Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in consultations %}
+          <tr>
+            <td class="fw-bold">#{{ c.id }}</td>
+            <td class="fw-semibold">{{ c.patient_name }}</td>
+            <td>{{ c.doctor_name }}</td>
+            <td><span class="badge bg-warning-subtle text-dark">{{ c.diagnosis }}</span></td>
+            <td class="small">{{ c.medications }}</td>
+            <td class="small fw-semibold text-primary">{{ c.follow_up_date or 'None' }}</td>
+            <td>
+              <button class="btn btn-sm btn-outline-teal" onclick="printConsultationReport({{ c.id }})">
+                <i class="fa-solid fa-print me-1"></i> Printable Report
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No consultation records recorded yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 8: CENTRALIZED FOLLOW-UP REGISTRY -->
+<div id="sec-followups" class="hv-section d-none">
+  <div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1">Centralized Follow-Up Registry</h2>
+    <p class="text-muted mb-0">Monitor active patient follow-up dates and nurse interaction remarks</p>
+  </div>
+
+  <div class="alert alert-info border-0 rounded-4 shadow-sm mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <i class="fa-solid fa-circle-info fs-3 text-info"></i>
+      <div>
+        <strong>How Patient Follow-Ups Work:</strong>
+        <div class="small">Patient follow-up records are automatically created whenever an attending Doctor completes a consultation and assigns a scheduled Follow-Up Date. Station nurses can log call remarks directly below.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>Patient Name</th>
+            <th>Follow-Up Date</th>
+            <th>Assigning Doctor</th>
+            <th>Diagnosis</th>
+            <th>Latest Nurse Call Remarks</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in follow_ups %}
+          <tr>
+            <td class="fw-bold text-dark">{{ f.patient_name }}</td>
+            <td><span class="badge bg-purple text-white" style="background-color: #7c3aed;">{{ f.follow_up_date }}</span></td>
+            <td>Dr. {{ f.doctor_name }}</td>
+            <td>{{ f.diagnosis }}</td>
+            <td>
+              {% if f.follow_up_remark %}
+                <div class="fst-italic text-dark small">"{{ f.follow_up_remark }}"</div>
+                <div class="text-muted small" style="font-size:0.75rem;">Logged by {{ f.remark_author or 'Nurse' }}</div>
+              {% else %}
+                <span class="text-muted small">No call remarks logged yet</span>
+              {% endif %}
+            </td>
+            <td>
+              <button class="btn btn-sm btn-outline-primary" onclick="openFollowUpRemarkModal({{ f.id }}, '{{ f.patient_name|escape }}', '{{ (f.follow_up_remark or '')|escape }}')">
+                <i class="fa-solid fa-phone me-1"></i> Log Call Remark
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No pending patient follow-ups scheduled yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 9: HOSPITAL REPORTS & ANALYTICS -->
+<div id="sec-reports" class="hv-section d-none">
+  <!-- Dedicated Print Header (Only visible when printing) -->
+  <div class="print-report-header d-none d-print-flex mb-4">
+    <div>
+      <h1 style="font-size:22pt; font-weight:800; margin:0; color:#0f172a;">HEALTHVISION</h1>
+      <div style="font-size:11pt; font-weight:600; color:#0d9488;">Hospital Management & Clinical Services</div>
+      <h3 style="font-size:14pt; font-weight:700; margin-top:8px;" id="print_report_title">EXECUTIVE HOSPITAL REPORTS & ANALYTICS</h3>
+    </div>
+    <div style="text-align:right; font-size:10pt;">
+      <div><strong>Reporting Period:</strong> <span id="print_reporting_period">All Time</span></div>
+      <div><strong>Generated On:</strong> <span id="print_generated_date">{{ now_str }}</span></div>
+      <div><strong>Facility:</strong> HealthVision Medical Center</div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Hospital Reports & Analytics</h2>
+      <p class="text-muted mb-0">Hospital-wide operational, staff, patient and clinical reporting</p>
+    </div>
+    <button class="btn btn-outline-teal" onclick="window.print()">
+      <i class="fa-solid fa-print me-1"></i> Print Executive Summary
+    </button>
+  </div>
+
+  <!-- Sub-Module Navigation Tabs (Only 3 required tabs) -->
+  <ul class="nav nav-pills hv-report-nav mb-4 gap-2 border-bottom pb-3 d-print-none" id="reportSubTabs">
+    <li class="nav-item">
+      <button class="nav-link active fw-bold px-3 py-2" id="btn-rpt-overview" onclick="switchReportTab('rpt-overview', this)">
+        <i class="fa-solid fa-chart-pie me-2"></i>Hospital Overview
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-bold px-3 py-2 text-dark" id="btn-rpt-staff" onclick="switchReportTab('rpt-staff', this)">
+        <i class="fa-solid fa-user-doctor me-2"></i>Staff Report
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-bold px-3 py-2 text-dark" id="btn-rpt-patients" onclick="switchReportTab('rpt-patients', this)">
+        <i class="fa-solid fa-hospital-user me-2"></i>Patient & Clinical Reports
+      </button>
+    </li>
+  </ul>
+
+  <!-- 1. HOSPITAL OVERVIEW REPORT TAB -->
+  <div id="rpt-overview" class="rpt-tab-pane">
+    <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-light border rounded-3 d-print-none">
+      <div class="fw-bold text-dark"><i class="fa-solid fa-filter text-teal me-2" style="color:#0d9488;"></i>Reporting Timeframe Filter</div>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-sm btn-outline-teal active" onclick="applyReportDateFilter('all', this)">All Time</button>
+        <button type="button" class="btn btn-sm btn-outline-teal" onclick="applyReportDateFilter('today', this)">Today</button>
+        <button type="button" class="btn btn-sm btn-outline-teal" onclick="applyReportDateFilter('week', this)">This Week</button>
+        <button type="button" class="btn btn-sm btn-outline-teal" onclick="applyReportDateFilter('month', this)">This Month</button>
+      </div>
+    </div>
+
+    <!-- Hospital Overview KPI Cards Grid -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="hv-stat-card border-top border-primary border-3">
+          <div class="text-muted fw-semibold small mb-1">TOTAL REGISTERED PATIENTS</div>
+          <h2 class="fw-bold text-dark mb-0">{{ stats.total_patients }}</h2>
+          <div class="small text-muted mt-1">Master Patient Index</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="hv-stat-card border-top border-teal border-3" style="border-top-color:#0d9488!important;">
+          <div class="text-muted fw-semibold small mb-1">NEW PATIENTS (SELECTED PERIOD)</div>
+          <h2 class="fw-bold text-dark mb-0" id="rpt_kpi_new_patients">{{ timeframe_metrics['all'].new_patients }}</h2>
+          <div class="small text-muted mt-1">Registered in Period</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="hv-stat-card border-top border-info border-3">
+          <div class="text-muted fw-semibold small mb-1">DOCTORS (ACTIVE / TOTAL)</div>
+          <h2 class="fw-bold text-dark mb-0">{{ stats.active_doctors }} / {{ stats.total_doctors }}</h2>
+          <div class="small text-muted mt-1">{{ stats.total_departments }} Departments Active</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="hv-stat-card border-top border-warning border-3">
+          <div class="text-muted fw-semibold small mb-1">NURSES & CLINICAL STAFF</div>
+          <h2 class="fw-bold text-dark mb-0">{{ stats.total_nurses }}</h2>
+          <div class="small text-muted mt-1">Active Intake Duty</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="hv-stat-card bg-light">
+          <div class="text-muted fw-semibold small mb-1">TOTAL APPOINTMENTS FOR PERIOD</div>
+          <h3 class="fw-bold text-dark mb-0" id="rpt_kpi_appts">{{ timeframe_metrics['all'].total_appointments }}</h3>
+          <div class="small text-muted mt-1">Token Registrations</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="hv-stat-card bg-light">
+          <div class="text-muted fw-semibold small mb-1">COMPLETED CONSULTATIONS</div>
+          <h3 class="fw-bold text-success mb-0" id="rpt_kpi_consults">{{ timeframe_metrics['all'].total_consultations }}</h3>
+          <div class="small text-muted mt-1">Prescribed & Concluded</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="hv-stat-card bg-light">
+          <div class="text-muted fw-semibold small mb-1">PENDING / IN-PROGRESS QUEUE</div>
+          <h3 class="fw-bold text-warning mb-0" id="rpt_kpi_pending">{{ timeframe_metrics['all'].pending_appointments }}</h3>
+          <div class="small text-muted mt-1">Waiting Room Triage</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="hv-stat-card bg-light">
+          <div class="text-muted fw-semibold small mb-1">SCHEDULED FOLLOW-UPS</div>
+          <h3 class="fw-bold text-primary mb-0" id="rpt_kpi_followups">{{ timeframe_metrics['all'].followups_scheduled }}</h3>
+          <div class="small text-muted mt-1">Outpatient Registry</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. STAFF REPORT TAB -->
+  <div id="rpt-staff" class="rpt-tab-pane d-none">
+    <div class="mb-4">
+      <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-user-doctor text-teal me-2" style="color:#0d9488;"></i>Doctors Performance & Activity Summary</h5>
+      <div class="hv-table-card p-3 mb-4">
+        <div class="table-responsive">
+          <table class="table hv-table">
+            <thead>
+              <tr>
+                <th>Doctor Name</th>
+                <th>Email Address</th>
+                <th>Department</th>
+                <th>Shift Schedule</th>
+                <th>Status</th>
+                <th class="text-end">Completed Consultations</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in doctors %}
+              <tr>
+                <td class="fw-bold text-dark">Dr. {{ d.full_name }}</td>
+                <td>{{ d.user_email }}</td>
+                <td><span class="badge bg-light text-dark border">{{ d.department_name or 'General Medicine' }}</span></td>
+                <td><span class="badge bg-secondary-subtle text-dark">{{ d.shift or 'Day Shift' }}</span></td>
+                <td>
+                  <span class="badge bg-success text-white px-2 py-1">{{ d.availability or 'Available' }}</span>
+                </td>
+                <td class="text-end fw-bold text-teal fs-6" style="color:#0d9488;">{{ d.consultation_count }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-3">No doctor staff profiles recorded</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-user-nurse text-teal me-2" style="color:#0d9488;"></i>Nurses Triage & Activity Summary</h5>
+      <div class="hv-table-card p-3">
+        <div class="table-responsive">
+          <table class="table hv-table">
+            <thead>
+              <tr>
+                <th>Nurse Name</th>
+                <th>Email Address</th>
+                <th>Department</th>
+                <th>Shift Schedule</th>
+                <th>Status</th>
+                <th class="text-end">Triaged Patients Count</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for n in nurses %}
+              <tr>
+                <td class="fw-bold text-dark">{{ n.full_name }}</td>
+                <td>{{ n.user_email }}</td>
+                <td><span class="badge bg-light text-dark border">{{ n.department_name or 'Nursing Station' }}</span></td>
+                <td><span class="badge bg-secondary-subtle text-dark">{{ n.shift or 'Regular Shift' }}</span></td>
+                <td><span class="badge bg-success text-white px-2 py-1">Active</span></td>
+                <td class="text-end fw-bold text-teal fs-6" style="color:#0d9488;">{{ n.activity_count }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-3">No nursing staff profiles recorded</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PATIENT & CLINICAL REPORT TAB -->
+  <div id="rpt-patients" class="rpt-tab-pane d-none">
+    <div class="row g-3 mb-3 d-print-none">
+      <div class="col-md-6">
+        <input type="text" id="rptClinicalFilter" class="form-control" placeholder="Search by patient, doctor, or diagnosis..." onkeyup="filterClinicalReports()">
+      </div>
+    </div>
+
+    <div class="hv-table-card p-3">
+      <div class="table-responsive">
+        <table class="table hv-table" id="rptClinicalTable">
+          <thead>
+            <tr>
+              <th>Report ID</th>
+              <th>Patient Name</th>
+              <th>Attending Doctor</th>
+              <th>Diagnosis</th>
+              <th>Completed At</th>
+              <th class="text-end d-print-none">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in consultations %}
+            <tr>
+              <td class="fw-bold">#{{ c.id }}</td>
+              <td class="fw-semibold text-dark">{{ c.patient_name }}</td>
+              <td>Dr. {{ c.doctor_name }}</td>
+              <td><span class="badge bg-warning-subtle text-dark">{{ c.diagnosis }}</span></td>
+              <td class="small text-muted">{{ c.created_at or c.follow_up_date or 'Recent' }}</td>
+              <td class="text-end d-print-none" style="white-space: nowrap;">
+                <div class="d-flex align-items-center justify-content-end gap-1">
+                  <button class="btn btn-sm btn-hv-primary py-1 px-2" onclick="printConsultationReport({{ c.id }})">
+                    <i class="fa-solid fa-file-lines me-1"></i> Treatment Report
+                  </button>
+                  <button class="btn btn-sm btn-outline-teal py-1 px-2" onclick="printPatientCasePaper({{ c.patient_id }})">
+                    <i class="fa-solid fa-file-medical me-1"></i> Case Paper
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No completed clinical reports recorded</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Printable Signature Line (Only visible when printing) -->
+  <div class="print-footer-sig d-none d-print-flex mt-5 pt-4 border-top">
+    <div style="font-size:9pt; color:#64748b;">Confidential Executive Document • HealthVision Hospital EHR System</div>
+    <div style="text-align:center; border-top:2px solid #0f172a; width:220px; padding-top:6px; font-weight:700; font-size:10pt;">
+      Authorized Administrator Signature
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 10: NOTIFICATIONS -->
+<div id="sec-notifications" class="hv-section d-none">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">System Broadcast Alerts</h2>
+      <p class="text-muted mb-0">Hospital Announcements</p>
+    </div>
+    <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addNotificationModal">
+      <i class="fa-solid fa-paper-plane me-1"></i> Post Alert
+    </button>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="list-group list-group-flush">
+      {% for n in notifications %}
+      <div class="list-group-item px-0 py-3">
+        <h6 class="fw-bold text-dark mb-1">{{ n.title }}</h6>
+        <p class="text-muted small mb-1">{{ n.message }}</p>
+        <div class="text-muted small" style="font-size: 0.75rem;">Posted: {{ n.created_at }}</div>
+      </div>
+      {% else %}
+      <div class="text-muted py-4 text-center">No system alerts posted</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 11: SETTINGS & DANGER ZONE -->
+<div id="sec-settings" class="hv-section d-none">
+  <div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1">HealthVision System Settings</h2>
+    <p class="text-muted mb-0">Configure Organization Parameters & Token Sequences</p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-7">
+      <div class="hv-table-card p-4">
+        <h5 class="fw-bold mb-3">General Hospital Configuration</h5>
+        <form id="settingsForm" onsubmit="saveSettings(event)">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Hospital Brand Name</label>
+            <input type="text" name="hospital_name" class="form-control" value="{{ settings.get('hospital_name', 'HealthVision Medical Center') }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Hospital Email Address</label>
+            <input type="email" name="hospital_email" class="form-control" value="{{ settings.get('hospital_email', 'contact@healthvision.com') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Primary Contact Phone</label>
+            <input type="text" name="hospital_phone" class="form-control" value="{{ settings.get('hospital_phone', '+91 98765 43210') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Emergency Phone Line</label>
+            <input type="text" name="emergency_contact" class="form-control" value="{{ settings.get('emergency_contact', '+91 98765 00000') }}">
+          </div>
+          <button type="submit" class="btn btn-hv-primary w-100 mt-2">Save Settings</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-md-5">
+      <div class="hv-table-card p-4 border border-danger-subtle bg-danger-subtle bg-opacity-10">
+        <div class="d-flex align-items-center gap-2 mb-2 text-danger">
+          <i class="fa-solid fa-triangle-exclamation fs-4"></i>
+          <h5 class="fw-bold m-0">Danger Zone: Reset Token Sequence</h5>
+        </div>
+        <p class="text-muted small">
+          Manually resetting the token counter will revert the visit token generator (`HV-xxxx`) back to 0. All new appointments created today will restart from Token #1.
+        </p>
+        <div class="alert alert-warning py-2 small border-0 mb-3">
+          <i class="fa-solid fa-shield-halved me-1"></i> This operation will <strong>NOT</strong> modify or delete any user, patient, doctor, nurse, or consultation record IDs.
+        </div>
+        <button class="btn btn-danger w-100" onclick="resetTokenCounter()">
+          <i class="fa-solid fa-rotate-left me-1"></i> Reset Token Sequence Counter
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+
+
+
+<!-- Modal: Follow-Up Remark Logger -->
+<div class="modal fade" id="followUpRemarkModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content rounded-4 border-0">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-phone text-primary me-2"></i>Log Follow-Up Call Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="followUpRemarkForm" onsubmit="submitFollowUpRemark(event)">
+          <input type="hidden" id="f_consultation_id">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Patient</label>
+            <input type="text" id="f_patient_name" class="form-control" readonly>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Latest Call Remarks / Nurse Interaction Notes *</label>
+            <textarea id="f_remark" name="follow_up_remark" class="form-control" rows="4" placeholder="Enter comprehensive nurse call notes, patient recovery status, and follow-up response..." required></textarea>
+          </div>
+          <div class="mt-4 text-end">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-hv-primary">Save Call Remark</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Standard Modals Partial -->
+{% include "modals_partial.html" %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const PATIENTS_DATA = {{ patients|tojson }};
+  const CONSULTATIONS_DATA = {{ consultations|tojson }};
+
+  function handleFormSubmit(event, url, modalId, targetSectionId) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target).entries());
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res.error) {
+        alert("Error: " + res.error);
+      } else {
+        if (targetSectionId) {
+          localStorage.setItem('activeHealthVisionSection', targetSectionId);
+        }
+        location.reload();
+      }
+    });
+  }
+
+
+
+  function printPatientCasePaper(id) {
+    const p = PATIENTS_DATA.find(item => item.id === id);
+    if (!p) return;
+
+    const printWin = window.open('', '', 'width=900,height=750');
+    printWin.document.write(`
+      <html>
+      <head>
+        <title>Case Paper - ${p.full_name}</title>
+        <style>
+          body { font-family: 'Inter', system-ui, sans-serif; padding: 40px; color: #0f172a; line-height: 1.5; }
+          .header-banner { background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: #ffffff; padding: 25px 30px; border-radius: 12px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 25px -5px rgba(13,148,136,0.3); }
+          .header-banner h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+          .header-banner p { margin: 4px 0 0 0; font-size: 14px; opacity: 0.9; }
+          .card-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+          .sec-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #0d9488; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 12px; }
+          .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 14px; }
+          .footer-sig { margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end; }
+          .sig-box { text-align: center; border-top: 2px solid #0f172a; width: 220px; padding-top: 8px; font-weight: 700; font-size: 13px; }
+        </style>
+      </head>
+      <body>
+        <div class="header-banner">
+          <div>
+            <h1>HealthVision Medical Center</h1>
+            <p>Official Clinical Patient Case Sheet</p>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight:700; font-size:16px;">Case File #${p.id}</div>
+            <div style="font-size:12px; opacity:0.8;">Date: ${new Date().toLocaleDateString()}</div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Patient Admissions Profile</div>
+          <div class="grid-2">
+            <div><strong>Patient Name:</strong> ${p.full_name}</div>
+            <div><strong>Phone Number:</strong> ${p.phone}</div>
+            <div><strong>Age & Gender:</strong> ${p.age || 'N/A'} yrs / ${p.gender || 'N/A'}</div>
+            <div><strong>Blood Group:</strong> ${p.blood_group || 'N/A'}</div>
+            <div><strong>Email Address:</strong> ${p.email || 'N/A'}</div>
+            <div><strong>Emergency Contact:</strong> ${p.emergency_contact_phone || 'N/A'}</div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Medical Background & History</div>
+          <p><strong>Known Allergies:</strong> <span style="color:#dc2626; font-weight:600;">${p.allergies || 'None reported'}</span></p>
+          <p><strong>Current Active Medications:</strong> ${p.current_medication || 'None active'}</p>
+          <p><strong>Past Medical History:</strong> ${p.medical_history || 'No chronic history recorded.'}</p>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Current Chief Complaint / Problem Description</div>
+          <p style="font-size:15px; font-weight:500;">${p.reason_for_visit || p.symptoms || 'No specific chief complaint recorded.'}</p>
+        </div>
+
+        <div class="footer-sig">
+          <div style="font-size:11px; color:#64748b;">Confidential Medical Record • HealthVision Clinical System</div>
+          <div class="sig-box">
+            Authorized Medical Signature
+          </div>
+        </div>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+    setTimeout(() => { printWin.focus(); printWin.print(); }, 250);
+  }
+
+  function printConsultationReport(id) {
+    const c = CONSULTATIONS_DATA.find(item => item.id === id);
+    if (!c) return;
+
+    const printWin = window.open('', '', 'width=900,height=750');
+    printWin.document.write(`
+      <html>
+      <head>
+        <title>Treatment Report - ${c.patient_name}</title>
+        <style>
+          body { font-family: 'Inter', system-ui, sans-serif; padding: 40px; color: #0f172a; line-height: 1.5; }
+          .banner { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); color: #ffffff; padding: 25px 30px; border-radius: 12px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+          .banner h1 { margin: 0; font-size: 26px; font-weight: 800; }
+          .card-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+          .sec-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #0f766e; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 12px; }
+          .footer-sig { margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end; }
+          .sig-box { text-align: center; border-top: 2px solid #0f172a; width: 220px; padding-top: 8px; font-weight: 700; font-size: 13px; }
+        </style>
+      </head>
+      <body>
+        <div class="banner">
+          <div>
+            <h1>HealthVision Medical Center</h1>
+            <div style="font-size:14px; opacity:0.9;">Clinical Consultation & Treatment Sheet</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight:700; font-size:18px;">Dr. ${c.doctor_name}</div>
+            <div style="font-size:12px; opacity:0.8;">Attending Physician</div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Patient Summary</div>
+          <div><strong>Patient Name:</strong> ${c.patient_name} | <strong>Age/Gender:</strong> ${c.age || 'N/A'} yrs / ${c.gender || 'N/A'} | <strong>Phone:</strong> ${c.phone || 'N/A'}</div>
+          <div style="margin-top:6px;"><strong>Scheduled Follow-Up Date:</strong> <span style="color:#7c3aed; font-weight:700;">${c.follow_up_date || 'None'}</span></div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Primary Clinical Diagnosis</div>
+          <div style="font-weight:800; font-size:18px; color:#0f172a;">${c.diagnosis}</div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Prescribed Medications & Dosage Orders</div>
+          <div style="white-space: pre-wrap; font-family: inherit; font-size:15px;">${c.medications}</div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Treatment Plan & Clinical Notes</div>
+          <div>${c.treatment_plan || 'Standard clinical observations.'}</div>
+          <div style="font-style:italic; margin-top:8px; color:#475569;">${c.clinical_notes || ''}</div>
+        </div>
+
+        ${c.follow_up_remark ? `
+          <div class="card-box" style="border-left: 4px solid #7c3aed;">
+            <div class="sec-title" style="color:#7c3aed;">Nurse Interaction & Follow-Up Log</div>
+            <div><em>"${c.follow_up_remark}"</em></div>
+            <div style="font-size:12px; color:#64748b; margin-top:4px;">Logged by ${c.remark_author}</div>
+          </div>
+        ` : ''}
+
+        <div class="footer-sig">
+          <div style="font-size:11px; color:#64748b;">Official Treatment Sheet • HealthVision Medical System</div>
+          <div class="sig-box">
+            Authorized Signature<br>
+            <span style="font-weight:normal; font-size:12px;">Dr. ${c.doctor_name}</span>
+          </div>
+        </div>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+    setTimeout(() => { printWin.focus(); printWin.print(); }, 250);
+  }
+
+  function openFollowUpRemarkModal(consultationId, patientName, currentRemark) {
+    document.getElementById('f_consultation_id').value = consultationId;
+    document.getElementById('f_patient_name').value = patientName;
+    document.getElementById('f_remark').value = currentRemark || '';
+    new bootstrap.Modal(document.getElementById('followUpRemarkModal')).show();
+  }
+
+  function submitFollowUpRemark(e) {
+    e.preventDefault();
+    const cid = document.getElementById('f_consultation_id').value;
+    const remark = document.getElementById('f_remark').value;
+
+    fetch(`/api/consultations/${cid}/follow-up-remark`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ follow_up_remark: remark })
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res.error) alert("Error: " + res.error);
+      else {
+        localStorage.setItem('activeHealthVisionSection', 'sec-followups');
+        location.reload();
+      }
+    });
+  }
+
+  function resetTokenCounter() {
+    if (confirm("Are you sure you want to reset the appointment visit token counter? This will NOT delete any user or patient records.")) {
+      fetch('/api/settings/reset-token', { method: 'POST' })
+      .then(res => res.json())
+      .then(res => {
+        alert(res.message);
+        localStorage.setItem('activeHealthVisionSection', 'sec-settings');
+        location.reload();
+      });
+    }
+  }
+
+  function filterPatientTable() {
+    const input = document.getElementById("patientSearchInput").value.toLowerCase();
+    const rows = document.querySelectorAll("#patientTable tbody tr");
+    rows.forEach(row => {
+      row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none";
+    });
+  }
+
+  function deletePatient(id) {
+    if (confirm("Are you sure you want to delete this patient record?")) {
+      fetch(`/api/patients/${id}/delete`, { method: 'POST' }).then(() => {
+        localStorage.setItem('activeHealthVisionSection', 'sec-patients');
+        location.reload();
+      });
+    }
+  }
+
+  function deleteDoctor(id) {
+    if (confirm("Deactivate this doctor profile?")) {
+      fetch(`/api/doctors/${id}/delete`, { method: 'POST' }).then(() => {
+        localStorage.setItem('activeHealthVisionSection', 'sec-doctors');
+        location.reload();
+      });
+    }
+  }
+
+  function activateDoctor(id) {
+    if (confirm("Re-activate this doctor profile?")) {
+      fetch(`/api/doctors/${id}/activate`, { method: 'POST' }).then(() => {
+        localStorage.setItem('activeHealthVisionSection', 'sec-doctors');
+        location.reload();
+      });
+    }
+  }
+
+  function deleteNurse(id) {
+    if (confirm("Deactivate this nurse profile?")) {
+      fetch(`/api/nurses/${id}/delete`, { method: 'POST' }).then(() => {
+        localStorage.setItem('activeHealthVisionSection', 'sec-nurses');
+        location.reload();
+      });
+    }
+  }
+
+  function activateNurse(id) {
+    if (confirm("Re-activate this nurse profile?")) {
+      fetch(`/api/nurses/${id}/activate`, { method: 'POST' }).then(() => {
+        localStorage.setItem('activeHealthVisionSection', 'sec-nurses');
+        location.reload();
+      });
+    }
+  }
+
+  function deleteDepartment(id) {
+    if (confirm("Delete this department?")) {
+      fetch(`/api/departments/${id}/delete`, { method: 'POST' }).then(() => {
+        localStorage.setItem('activeHealthVisionSection', 'sec-departments');
+        location.reload();
+      });
+    }
+  }
+
+  function saveSettings(e) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target).entries());
+    fetch('/api/settings/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(() => alert("Settings saved successfully!"));
+  }
+
+  const TIMEFRAME_METRICS = {{ timeframe_metrics|tojson }};
+
+  function switchReportTab(tabId, btnElem) {
+    document.querySelectorAll('.rpt-tab-pane').forEach(el => el.classList.add('d-none'));
+    document.querySelectorAll('#reportSubTabs .nav-link').forEach(btn => {
+      btn.classList.remove('active');
+      btn.classList.add('text-dark');
+    });
+
+    const target = document.getElementById(tabId);
+    if (target) target.classList.remove('d-none');
+    btnElem.classList.add('active');
+    btnElem.classList.remove('text-dark');
+
+    const titleMap = {
+      'rpt-overview': 'EXECUTIVE HOSPITAL OVERVIEW REPORT',
+      'rpt-staff': 'HOSPITAL STAFF & MEDICAL PERSONNEL REPORT',
+      'rpt-patients': 'PATIENT CLINICAL & TREATMENT REPORT'
+    };
+    const printTitle = document.getElementById('print_report_title');
+    if (printTitle && titleMap[tabId]) printTitle.innerText = titleMap[tabId];
+  }
+
+  function applyReportDateFilter(range, btnElem) {
+    document.querySelectorAll('#rpt-overview .btn-group .btn').forEach(b => b.classList.remove('active'));
+    btnElem.classList.add('active');
+
+    const metrics = TIMEFRAME_METRICS[range] || TIMEFRAME_METRICS['all'];
+    if (document.getElementById('rpt_kpi_new_patients')) document.getElementById('rpt_kpi_new_patients').innerText = metrics.new_patients;
+    if (document.getElementById('rpt_kpi_appts')) document.getElementById('rpt_kpi_appts').innerText = metrics.total_appointments;
+    if (document.getElementById('rpt_kpi_consults')) document.getElementById('rpt_kpi_consults').innerText = metrics.total_consultations;
+    if (document.getElementById('rpt_kpi_pending')) document.getElementById('rpt_kpi_pending').innerText = metrics.pending_appointments;
+    if (document.getElementById('rpt_kpi_followups')) document.getElementById('rpt_kpi_followups').innerText = metrics.followups_scheduled;
+
+    const periodNameMap = {
+      'all': 'All Time',
+      'today': 'Today',
+      'week': 'This Week',
+      'month': 'This Month'
+    };
+    const printPeriod = document.getElementById('print_reporting_period');
+    if (printPeriod) printPeriod.innerText = periodNameMap[range] || range;
+  }
+
+  function filterClinicalReports() {
+    const input = document.getElementById("rptClinicalFilter").value.toLowerCase();
+    const rows = document.querySelectorAll("#rptClinicalTable tbody tr");
+    rows.forEach(row => {
+      row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none";
+    });
+  }
+</script>
+{% endblock %}

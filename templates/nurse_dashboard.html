@@ -1,0 +1,732 @@
+{% extends "base.html" %}
+
+{% block title %}Nurse Station - HealthVision{% endblock %}
+
+{% block sidebar_menu %}
+<div class="hv-sidebar-heading">Nurse Workspace</div>
+<a class="hv-nav-link active" onclick="showSection('sec-nurse-triage', this)">
+  <i class="fa-solid fa-notes-medical hv-nav-icon"></i> Triage Overview
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-nurse-intake', this)">
+  <i class="fa-solid fa-temperature-three-quarters hv-nav-icon"></i> Patient Intake & Vitals
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-nurse-queue', this)">
+  <i class="fa-regular fa-calendar-check hv-nav-icon"></i> Appointments Queue
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-nurse-directory', this)">
+  <i class="fa-solid fa-hospital-user hv-nav-icon"></i> Patient Directory
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-nurse-followups', this)">
+  <i class="fa-solid fa-phone hv-nav-icon"></i> Follow-Up Call Registry
+</a>
+<a class="hv-nav-link" onclick="showSection('sec-nurse-alerts', this)">
+  <i class="fa-regular fa-bell hv-nav-icon"></i> Station Alerts
+</a>
+{% endblock %}
+
+{% block content %}
+<div id="alertContainer"></div>
+
+<!-- SECTION 1: TRIAGE OVERVIEW -->
+<div id="sec-nurse-triage" class="hv-section">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Nursing Triage & Vitals Center</h2>
+      <p class="text-muted mb-0">Record patient vitals, manage arrival queue, and assign attending physicians</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addPatientModal">
+        <i class="fa-solid fa-plus me-1"></i> Register New Patient
+      </button>
+      <button class="btn btn-outline-dark rounded-3 font-semibold" data-bs-toggle="modal" data-bs-target="#addAppointmentModal">
+        <i class="fa-solid fa-calendar-plus me-1"></i> Book Appointment
+      </button>
+    </div>
+  </div>
+
+  <!-- Metric Stat Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">WAITING FOR TRIAGE</span>
+          <div class="hv-stat-icon" style="background-color: #fef3c7; color: #92400e;"><i class="fa-solid fa-clock"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ stats.waiting_triage }}</h3>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">TRIAGED TODAY</span>
+          <div class="hv-stat-icon" style="background-color: #dcfce7; color: #15803d;"><i class="fa-solid fa-heart-pulse"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ stats.triaged_today }}</h3>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">REGISTERED PATIENTS</span>
+          <div class="hv-stat-icon" style="background-color: #ccfbf1; color: #0f766e;"><i class="fa-solid fa-hospital-user"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ patients|length }}</h3>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="hv-stat-card">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted fw-semibold small">ACTIVE DOCTORS</span>
+          <div class="hv-stat-icon" style="background-color: #e0f2fe; color: #0369a1;"><i class="fa-solid fa-user-doctor"></i></div>
+        </div>
+        <h3 class="fw-extrabold text-dark mb-0">{{ doctors|length }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Triage Action Queue Table -->
+  <div class="hv-table-card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold m-0"><i class="fa-solid fa-stethoscope text-teal me-2" style="color:#0d9488;"></i>Patient Arrival Queue (Pending Vitals)</h5>
+      <button class="btn btn-sm btn-outline-teal" onclick="showSection('sec-nurse-intake', document.querySelector('.hv-nav-link[onclick*=\'sec-nurse-intake\']'))">Go to Intake Form</button>
+    </div>
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Patient Name</th>
+            <th>Chief Complaint</th>
+            <th>Appt Time</th>
+            <th>Assigned Doctor</th>
+            <th>Vitals Status</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in queue if appt.status == 'Waiting' or not appt.bp and appt.status != 'Assigned' and appt.status != 'Completed' %}
+          <tr>
+            <td class="fw-bold text-dark">{{ appt.token }}</td>
+            <td class="fw-semibold">{{ appt.p_name or appt.patient_name }}</td>
+            <td>{{ appt.complaint }}</td>
+            <td><span class="badge bg-light text-dark border"><i class="fa-regular fa-clock me-1"></i>{{ appt.appointment_time|replace('T', ' ') if appt.appointment_time else 'Today' }}</span></td>
+            <td>{% if (appt.d_name or appt.assigned_doctor_name or '').startswith('Dr') %}{{ appt.d_name or appt.assigned_doctor_name }}{% elif appt.d_name or appt.assigned_doctor_name %}Dr. {{ appt.d_name or appt.assigned_doctor_name }}{% else %}Unassigned{% endif %}</td>
+            <td>
+              {% if appt.bp %}
+                <span class="badge bg-success-subtle text-success">BP: {{ appt.bp }} | Temp: {{ appt.temperature }}°F | SpO2: {{ appt.spo2 }}%</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger">Pending Vitals</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if appt.status == 'Completed' %}
+                <span class="badge bg-success text-white px-2 py-1 fw-bold">Completed</span>
+              {% elif appt.status == 'Assigned' %}
+                <span class="badge bg-primary text-white px-2 py-1 fw-bold">Assigned</span>
+              {% elif appt.status == 'In Progress' %}
+                <span class="badge bg-info text-dark px-2 py-1 fw-bold">In Progress</span>
+              {% else %}
+                <span class="badge bg-warning text-dark px-2 py-1 fw-bold">{{ appt.status }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end" style="min-width: 170px;">
+              <div class="d-flex flex-column align-items-end gap-1">
+                <button class="btn btn-sm btn-hv-primary w-100 py-1" style="font-size:0.82rem;" onclick="openVitalsModal({{ appt.id }}, '{{ appt.token }}', '{{ appt.p_name or appt.patient_name }}', '{{ appt.complaint|escape }}', '{{ appt.bp or '' }}', '{{ appt.temperature or '' }}', '{{ appt.spo2 or '' }}', '{{ appt.pulse_rate or '' }}', '{{ appt.assigned_doctor_id or '' }}')">
+                  <i class="fa-solid fa-heart-pulse me-1"></i> Record Vitals & Assign Doctor
+                </button>
+                <button class="btn btn-sm btn-outline-teal w-100 py-1" style="font-size:0.78rem;" onclick="printPatientCasePaper({{ appt.patient_id }})" title="Case Paper">
+                  <i class="fa-solid fa-file-medical me-1"></i> Case Paper
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No pending arrivals in queue</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 2: PATIENT INTAKE & VITALS FORM -->
+<div id="sec-nurse-intake" class="hv-section d-none">
+  <div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1">Clinical Patient Intake & Vitals Entry</h2>
+    <p class="text-muted mb-0">Record physiological parameters and route patient to attending physician</p>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="hv-table-card p-4">
+        <form id="vitalsForm" onsubmit="submitVitalsDirect(event)">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Select Patient Visit Token *</label>
+            <select name="appointment_id" id="intakeApptSelect" class="form-select form-select-lg" required>
+              <option value="">Choose Arrived Patient Token...</option>
+              {% for appt in queue %}
+              <option value="{{ appt.id }}">Token {{ appt.token }} - {{ appt.p_name or appt.patient_name }} ({{ appt.complaint }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Blood Pressure (BP) *</label>
+              <input type="text" name="bp" class="form-control" placeholder="e.g. 120/80 mmHg" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Body Temperature (°F) *</label>
+              <input type="text" name="temperature" class="form-control" placeholder="e.g. 98.6" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Oxygen Saturation (SpO2 %) *</label>
+              <input type="text" name="spo2" class="form-control" placeholder="e.g. 98" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Pulse Rate (BPM)</label>
+              <input type="text" name="pulse_rate" class="form-control" placeholder="e.g. 72">
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-bold">Assign Attending Doctor *</label>
+            <select name="assigned_doctor_id" class="form-select" required>
+              <option value="">Choose Physician...</option>
+              {% for d in doctors %}
+              <option value="{{ d.id }}">{% if d.full_name.startswith('Dr') %}{{ d.full_name }}{% else %}Dr. {{ d.full_name }}{% endif %} ({{ d.specialization }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-hv-primary w-100 py-2">
+            <i class="fa-solid fa-check-circle me-1"></i> Save Vitals & Dispatch to Doctor Queue
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 3: APPOINTMENTS QUEUE -->
+<div id="sec-nurse-queue" class="hv-section d-none">
+  <div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1">Active Appointments Queue</h2>
+    <p class="text-muted mb-0">Active list of pending and assigned patient visits</p>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Patient</th>
+            <th>Doctor</th>
+            <th>Complaint</th>
+            <th>Status</th>
+            <th>Appt Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in queue %}
+          <tr>
+            <td class="fw-bold text-dark">{{ appt.token }}</td>
+            <td class="fw-semibold">{{ appt.p_name or appt.patient_name }}</td>
+            <td>{% if (appt.d_name or appt.assigned_doctor_name or '').startswith('Dr') %}{{ appt.d_name or appt.assigned_doctor_name }}{% elif appt.d_name or appt.assigned_doctor_name %}Dr. {{ appt.d_name or appt.assigned_doctor_name }}{% else %}Unassigned{% endif %}</td>
+            <td>{{ appt.complaint }}</td>
+            <td>
+              {% if appt.status == 'Completed' %}
+                <span class="badge bg-success text-white px-2 py-1 fw-bold">Completed</span>
+              {% elif appt.status == 'Assigned' %}
+                <span class="badge bg-primary text-white px-2 py-1 fw-bold">Assigned</span>
+              {% elif appt.status == 'In Progress' %}
+                <span class="badge bg-info text-dark px-2 py-1 fw-bold">In Progress</span>
+              {% else %}
+                <span class="badge bg-warning text-dark px-2 py-1 fw-bold">{{ appt.status }}</span>
+              {% endif %}
+            </td>
+            <td class="small text-dark fw-semibold"><i class="fa-regular fa-clock me-1"></i>{{ appt.appointment_time|replace('T', ' ') if appt.appointment_time else appt.created_at }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No active appointment records</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 4: PATIENT DIRECTORY -->
+<div id="sec-nurse-directory" class="hv-section d-none">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Patient Clinical Directory</h2>
+      <p class="text-muted mb-0">View registered patients and print case papers</p>
+    </div>
+    <button class="btn btn-hv-primary" data-bs-toggle="modal" data-bs-target="#addPatientModal">
+      <i class="fa-solid fa-plus me-1"></i> Register New Patient
+    </button>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Phone</th>
+            <th>Age / Gender</th>
+            <th>Blood Group</th>
+            <th>Known Allergies</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in patients %}
+          <tr>
+            <td class="fw-bold">#{{ p.id }}</td>
+            <td class="fw-semibold text-dark">{{ p.full_name }}</td>
+            <td>{{ p.phone }}</td>
+            <td>{{ p.age or '-' }} yrs / {{ p.gender or '-' }}</td>
+            <td><span class="badge bg-danger-subtle text-danger">{{ p.blood_group or 'N/A' }}</span></td>
+            <td class="small text-muted">{{ p.allergies or 'None' }}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-teal" style="color:#0d9488; border-color:#0d9488;" onclick="printPatientCasePaper({{ p.id }})">
+                <i class="fa-solid fa-print me-1"></i> Print Case Paper
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No registered patients</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 5: FOLLOW-UP CALL REGISTRY -->
+<div id="sec-nurse-followups" class="hv-section d-none">
+  <div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1">Nurse Follow-Up Call Registry</h2>
+    <p class="text-muted mb-0">Outbound patient call logs and recovery remarks</p>
+  </div>
+
+  <div class="alert alert-info border-0 rounded-4 shadow-sm mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <i class="fa-solid fa-circle-info fs-3 text-info"></i>
+      <div>
+        <strong>How Patient Follow-Ups Work:</strong>
+        <div class="small">Patient follow-up records are automatically created whenever an attending Doctor completes a consultation and assigns a scheduled Follow-Up Date. Station nurses can log call remarks directly below.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="table-responsive">
+      <table class="table hv-table">
+        <thead>
+          <tr>
+            <th>Patient Name</th>
+            <th>Follow-Up Date</th>
+            <th>Attending Doctor</th>
+            <th>Diagnosis</th>
+            <th>Latest Nurse Call Remarks</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in follow_ups %}
+          <tr>
+            <td class="fw-bold text-dark">{{ f.patient_name }}</td>
+            <td><span class="badge bg-purple text-white" style="background-color: #7c3aed;">{{ f.follow_up_date }}</span></td>
+            <td>{% if (f.doctor_name or '').startswith('Dr') %}{{ f.doctor_name }}{% else %}Dr. {{ f.doctor_name }}{% endif %}</td>
+            <td>
+              <div class="fw-semibold text-dark">{{ f.diagnosis }}</div>
+              {% if f.medications %}
+                <div class="small text-muted mt-1" style="font-size: 0.85rem;">
+                  <span class="badge bg-light text-dark border me-1">Rx / Prescribed:</span>{{ f.medications }}
+                </div>
+              {% endif %}
+            </td>
+            <td>
+              {% if f.follow_up_remark %}
+                <div class="fst-italic text-dark small">"{{ f.follow_up_remark }}"</div>
+                <div class="text-muted small" style="font-size:0.75rem;">Logged by {{ f.remark_author or 'Nurse' }}</div>
+              {% else %}
+                <span class="text-muted small">No call remarks logged yet</span>
+              {% endif %}
+            </td>
+            <td>
+              <button class="btn btn-sm btn-outline-primary" onclick="openNurseRemarkModal({{ f.id }}, '{{ f.patient_name|escape }}', '{{ (f.follow_up_remark or '')|escape }}')">
+                <i class="fa-solid fa-phone me-1"></i> Log Call Remark
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No pending patient follow-ups scheduled yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 6: STATION ALERTS -->
+<div id="sec-nurse-alerts" class="hv-section d-none">
+  <div class="mb-4">
+    <h2 class="fw-bold text-dark mb-1">Hospital Broadcast Alerts</h2>
+    <p class="text-muted mb-0">System updates and station notifications</p>
+  </div>
+
+  <div class="hv-table-card p-3">
+    <div class="list-group list-group-flush">
+      {% for n in notifications %}
+      <div class="list-group-item px-0 py-3">
+        <h6 class="fw-bold text-dark mb-1">{{ n.title }}</h6>
+        <p class="text-muted small mb-1">{{ n.message }}</p>
+        <div class="text-muted small" style="font-size:0.75rem;">Posted: {{ n.created_at }}</div>
+      </div>
+      {% else %}
+      <div class="text-muted py-4 text-center">No alerts posted</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: TRIAGE & VITALS RECORDING -->
+<div class="modal fade" id="triageVitalsModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content rounded-4 border-0">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-heart-pulse text-teal me-2"></i>Record Patient Vitals</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="triageModalForm" onsubmit="submitModalVitals(event)">
+          <input type="hidden" id="v_appt_id" name="appointment_id">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Patient Visit Token</label>
+            <input type="text" id="v_token_patient" class="form-control" readonly>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">BP (mmHg) *</label>
+              <input type="text" id="v_bp" name="bp" class="form-control" placeholder="120/80" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Temp (°F) *</label>
+              <input type="text" id="v_temp" name="temperature" class="form-control" placeholder="98.6" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">SpO2 (%) *</label>
+              <input type="text" id="v_spo2" name="spo2" class="form-control" placeholder="98" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Pulse Rate (BPM)</label>
+              <input type="text" id="v_pulse" name="pulse_rate" class="form-control" placeholder="72">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Assign Attending Physician *</label>
+            <select id="v_doctor_id" name="assigned_doctor_id" class="form-select" required>
+              <option value="">Select Doctor...</option>
+              {% for d in doctors %}<option value="{{ d.id }}">Dr. {{ d.full_name }} ({{ d.specialization }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mt-4 text-end">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-hv-primary">Save & Route to Doctor</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NURSE REMARK LOGGER -->
+<div class="modal fade" id="nurseRemarkModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content rounded-4 border-0">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-phone text-primary me-2"></i>Log Follow-Up Call Remark</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="nurseRemarkForm" onsubmit="submitNurseRemark(event)">
+          <input type="hidden" id="nr_consultation_id">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Patient Name</label>
+            <input type="text" id="nr_patient_name" class="form-control" readonly>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Latest Call Remarks / Nurse Interaction Notes *</label>
+            <textarea id="nr_remark" class="form-control" rows="4" placeholder="Enter comprehensive nurse call notes, patient recovery status, and follow-up response..." required></textarea>
+          </div>
+          <div class="mt-4 text-end">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-hv-primary">Save Call Remark</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Standard Modals Partial -->
+{% include "modals_partial.html" %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const PATIENTS_DATA = {{ patients|tojson }};
+
+  function handleFormSubmit(event, url, modalId, targetSectionId) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target).entries());
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res.error) alert("Error: " + res.error);
+      else {
+        if (targetSectionId) localStorage.setItem('activeHealthVisionSection', targetSectionId);
+        location.reload();
+      }
+    });
+  }
+
+  function openVitalsModal(apptId, token, pName, complaint, bp, temp, spo2, pulse, docId) {
+    document.getElementById('v_appt_id').value = apptId;
+    document.getElementById('v_token_patient').value = `${token} - ${pName}`;
+    document.getElementById('v_bp').value = bp || '';
+    document.getElementById('v_temp').value = temp || '';
+    document.getElementById('v_spo2').value = spo2 || '';
+    document.getElementById('v_pulse').value = pulse || '';
+    if (docId) document.getElementById('v_doctor_id').value = docId;
+
+    new bootstrap.Modal(document.getElementById('triageVitalsModal')).show();
+  }
+
+  function submitModalVitals(e) {
+    e.preventDefault();
+    const apptId = document.getElementById('v_appt_id').value;
+    const data = {
+      bp: document.getElementById('v_bp').value,
+      temperature: document.getElementById('v_temp').value,
+      spo2: document.getElementById('v_spo2').value,
+      pulse_rate: document.getElementById('v_pulse').value,
+      assigned_doctor_id: document.getElementById('v_doctor_id').value
+    };
+
+    fetch(`/api/appointments/${apptId}/vitals`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res.error) alert("Error: " + res.error);
+      else {
+        localStorage.setItem('activeHealthVisionSection', 'sec-nurse-triage');
+        location.reload();
+      }
+    });
+  }
+
+  function submitVitalsDirect(e) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target).entries());
+    const apptId = data.appointment_id;
+
+    fetch(`/api/appointments/${apptId}/vitals`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res.error) alert("Error: " + res.error);
+      else {
+        alert("Vitals saved and patient dispatched to physician!");
+        localStorage.setItem('activeHealthVisionSection', 'sec-nurse-triage');
+        location.reload();
+      }
+    });
+  }
+
+  function openNurseRemarkModal(consultationId, patientName, currentRemark) {
+    document.getElementById('nr_consultation_id').value = consultationId;
+    document.getElementById('nr_patient_name').value = patientName;
+    document.getElementById('nr_remark').value = currentRemark || '';
+    new bootstrap.Modal(document.getElementById('nurseRemarkModal')).show();
+  }
+
+  function submitNurseRemark(e) {
+    e.preventDefault();
+    const cid = document.getElementById('nr_consultation_id').value;
+    const remark = document.getElementById('nr_remark').value;
+
+    fetch(`/api/consultations/${cid}/follow-up-remark`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ follow_up_remark: remark })
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res.error) alert("Error: " + res.error);
+      else {
+        localStorage.setItem('activeHealthVisionSection', 'sec-nurse-followups');
+        location.reload();
+      }
+    });
+  }
+
+  function openClinicalDossier(id) {
+    const p = PATIENTS_DATA.find(item => item.id === id);
+    if (!p) {
+      alert("Patient record dossier not found.");
+      return;
+    }
+
+    const printWin = window.open('', '', 'width=950,height=800');
+    printWin.document.write(`
+      <html>
+      <head>
+        <title>Clinical Patient Dossier - ${p.full_name}</title>
+        <style>
+          body { font-family: 'Inter', system-ui, sans-serif; padding: 40px; color: #0f172a; line-height: 1.5; background: #ffffff; }
+          .header-banner { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; padding: 25px 30px; border-radius: 12px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 25px -5px rgba(15,23,42,0.2); }
+          .header-banner h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+          .card-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+          .sec-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #0d9488; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 12px; }
+          .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 14px; }
+          .footer-sig { margin-top: 50px; display: flex; justify-content: space-between; align-items: flex-end; }
+          .sig-box { text-align: center; border-top: 2px solid #0f172a; width: 220px; padding-top: 8px; font-weight: 700; font-size: 13px; }
+        </style>
+      </head>
+      <body>
+        <div class="header-banner">
+          <div>
+            <h1>HealthVision Master Clinical Dossier</h1>
+            <div style="font-size:13px; opacity:0.8; margin-top:4px;">Official Hospital Patient Electronic File</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight:700; font-size:16px;">Dossier Record #${p.id}</div>
+            <div style="font-size:12px; opacity:0.8;">Date: ${new Date().toLocaleDateString()}</div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Patient Admissions & Identity</div>
+          <div class="grid-2">
+            <div><strong>Patient Full Name:</strong> ${p.full_name}</div>
+            <div><strong>Phone Number:</strong> ${p.phone}</div>
+            <div><strong>Age & Gender:</strong> ${p.age || 'N/A'} yrs / ${p.gender || 'N/A'}</div>
+            <div><strong>Blood Group:</strong> ${p.blood_group || 'N/A'}</div>
+            <div><strong>Email Address:</strong> ${p.email || 'N/A'}</div>
+            <div><strong>Emergency Contact:</strong> ${p.emergency_contact_phone || 'N/A'} (${p.emergency_contact_name || 'N/A'})</div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Medical Risk Profile & Background</div>
+          <p><strong>Known Allergies:</strong> <span style="color:#dc2626; font-weight:700;">${p.allergies || 'None reported'}</span></p>
+          <p><strong>Active Current Medications:</strong> ${p.current_medication || 'None active'}</p>
+          <p><strong>Past Medical History:</strong> ${p.medical_history || 'No chronic history logged.'}</p>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Chief Complaint & Visit Reason</div>
+          <p style="font-size:15px; font-weight:500;">${p.reason_for_visit || p.symptoms || 'General medical examination'}</p>
+        </div>
+
+        <div class="footer-sig">
+          <div style="font-size:11px; color:#64748b;">Confidential Clinical Record • HealthVision EHR</div>
+          <div class="sig-box">Authorized Medical Signature</div>
+        </div>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+    setTimeout(() => { printWin.focus(); printWin.print(); }, 250);
+  }
+
+  function printPatientCasePaper(id) {
+    const p = PATIENTS_DATA.find(item => item.id === id);
+    if (!p) return;
+
+    const printWin = window.open('', '', 'width=900,height=750');
+    printWin.document.write(`
+      <html>
+      <head>
+        <title>Case Paper - ${p.full_name}</title>
+        <style>
+          body { font-family: 'Inter', system-ui, sans-serif; padding: 40px; color: #0f172a; line-height: 1.5; }
+          .header-banner { background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: #ffffff; padding: 25px 30px; border-radius: 12px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 25px -5px rgba(13,148,136,0.3); }
+          .header-banner h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+          .header-banner p { margin: 4px 0 0 0; font-size: 14px; opacity: 0.9; }
+          .card-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+          .sec-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #0d9488; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px; margin-bottom: 12px; }
+          .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 14px; }
+          .footer-sig { margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end; }
+          .sig-box { text-align: center; border-top: 2px solid #0f172a; width: 220px; padding-top: 8px; font-weight: 700; font-size: 13px; }
+        </style>
+      </head>
+      <body>
+        <div class="header-banner">
+          <div>
+            <h1>HealthVision Medical Center</h1>
+            <p>Official Clinical Patient Case Sheet</p>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight:700; font-size:16px;">Case File #${p.id}</div>
+            <div style="font-size:12px; opacity:0.8;">Date: ${new Date().toLocaleDateString()}</div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Patient Admissions Profile</div>
+          <div class="grid-2">
+            <div><strong>Patient Name:</strong> ${p.full_name}</div>
+            <div><strong>Phone Number:</strong> ${p.phone}</div>
+            <div><strong>Age & Gender:</strong> ${p.age || 'N/A'} yrs / ${p.gender || 'N/A'}</div>
+            <div><strong>Blood Group:</strong> ${p.blood_group || 'N/A'}</div>
+            <div><strong>Email Address:</strong> ${p.email || 'N/A'}</div>
+            <div><strong>Emergency Contact:</strong> ${p.emergency_contact_phone || 'N/A'}</div>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Medical Background & History</div>
+          <p><strong>Known Allergies:</strong> <span style="color:#dc2626; font-weight:600;">${p.allergies || 'None reported'}</span></p>
+          <p><strong>Current Active Medications:</strong> ${p.current_medication || 'None active'}</p>
+          <p><strong>Past Medical History:</strong> ${p.medical_history || 'No chronic history recorded.'}</p>
+        </div>
+
+        <div class="card-box">
+          <div class="sec-title">Current Chief Complaint / Problem Description</div>
+          <p style="font-size:15px; font-weight:500;">${p.reason_for_visit || p.symptoms || 'No specific chief complaint recorded.'}</p>
+        </div>
+
+        <div class="footer-sig">
+          <div style="font-size:11px; color:#64748b;">Confidential Medical Record • HealthVision Clinical System</div>
+          <div class="sig-box">
+            Authorized Medical Signature
+          </div>
+        </div>
+      </body>
+      </html>
+    `);
+    printWin.document.close();
+    setTimeout(() => { printWin.focus(); printWin.print(); }, 250);
+  }
+</script>
+{% endblock %}
